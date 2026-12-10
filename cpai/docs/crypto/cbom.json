@@ -1,0 +1,133 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:9c4a7e2f-3b1d-4f6a-8e5c-1a2b3c4d5e6f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-10T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "bom-ref": "tool-crypto-audit",
+          "name": "kosa8-crypto-inventory",
+          "version": "1.0",
+          "description": "Manual cryptography audit; guesses are marked in asset descriptions."
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "app-coachpost-ai",
+      "name": "coachpost-ai",
+      "version": "1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-protocol-tls13",
+      "name": "TLS 1.3",
+      "description": "Transport security for all hops: client to Vercel edge (src/App.jsx, vercel.json), Vercel function to api.anthropic.com (api/generate.js:20), Vercel function to Google Apps Script endpoint (api/auth.js:79). Versions and cipher suites are platform defaults (guess).",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": ["1.3"],
+          "cipherSuites": [
+            "crypto-alg-x25519",
+            "crypto-alg-hkdf-sha256",
+            "crypto-alg-aes256gcm",
+            "crypto-alg-hmac-sha256"
+          ]
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-alg-x25519",
+      "name": "X25519",
+      "description": "TLS key exchange, platform default (guess). Quantum-vulnerable: yes — harvest-now-decrypt-later exposure for all recorded traffic. Migration target: hybrid X25519MLKEM768 with classical fallback.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ke",
+          "cryptoFunctions": ["keygen", "derive"]
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-alg-hkdf-sha256",
+      "name": "HKDF-SHA256",
+      "description": "TLS 1.3 key derivation, platform default (guess). Quantum-vulnerable: no.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "cryptoFunctions": ["derive"]
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-alg-aes256gcm",
+      "name": "AES-256-GCM",
+      "description": "TLS 1.3 record protection, platform default (guess). Quantum-vulnerable: no.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "cryptoFunctions": ["encrypt", "decrypt"]
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-alg-hmac-sha256",
+      "name": "HMAC-SHA256",
+      "description": "TLS 1.3 record MAC, platform default (guess). Quantum-vulnerable: no.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": ["mac"]
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto-alg-sha256",
+      "name": "SHA-256",
+      "description": "Hash primitive available in both runtimes (Node >=18 crypto, Apps Script Utilities.computeDigest). Currently NOT used for password hashing: passwords are stored and compared in plaintext (APPS_SCRIPT.js:37,47,58). Quantum-vulnerable: no.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "sha",
+          "cryptoFunctions": ["hash"]
+        }
+      }
+    }
+  ],
+  "annotations": [
+    {
+      "subjects": ["app-coachpost-ai"],
+      "annotator": { "individual": { "name": "kosa8 crypto audit" } },
+      "timestamp": "2026-12-10T00:00:00Z",
+      "text": "Weak today, fix before quantum work: user passwords are stored and compared in plaintext (APPS_SCRIPT.js:37,47,58) and credentials are sent in URL query strings (api/auth.js:78). No password hashing algorithm is in use."
+    },
+    {
+      "subjects": ["crypto-protocol-tls13"],
+      "annotator": { "individual": { "name": "kosa8 crypto audit" } },
+      "timestamp": "2026-12-10T00:00:00Z",
+      "text": "Harvest-now-decrypt-later: classical key exchange protects long-lived data (user passwords, admin password, Anthropic API key, business content). Migrate to hybrid X25519MLKEM768 at the platform level when available; keep the classical fallback."
+    }
+  ],
+  "dependencies": [
+    { "ref": "app-coachpost-ai", "dependsOn": ["crypto-protocol-tls13"] },
+    { "ref": "crypto-protocol-tls13", "dependsOn": ["crypto-alg-x25519", "crypto-alg-hkdf-sha256", "crypto-alg-aes256gcm", "crypto-alg-hmac-sha256"] },
+    { "ref": "crypto-alg-hkdf-sha256", "dependsOn": ["crypto-alg-sha256"] },
+    { "ref": "crypto-alg-hmac-sha256", "dependsOn": ["crypto-alg-sha256"] }
+  ]
+}
